@@ -18,19 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PLUGIN_ROOT/hooks/require-profile.mjs\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PLUGIN_ROOT/hooks/require-profile.mjs\"",
+            "command": "node \"$CLAUDE_PLUGIN_ROOT/hooks/report-profile.mjs\"",
             "timeout": 10
           }
         ]

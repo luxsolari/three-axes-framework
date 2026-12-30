@@ -26,20 +26,16 @@ For generated work, keep the human in the epistemic loop:
 
 ---
 
-## First-run setup gate
+## Working without a saved profile
 
-Before a local project action, a valid persistent user or project profile is
-required. Ordinary conversation and tools that do not access the attached
-workspace remain available without one. When the lifecycle hook blocks a
-project action and reports setup is required, pause the original request,
-collect global/project scope and the three axis values with native interactive
-option pickers, one question at a time when available, and use the
-profile-writer command supplied by that hook. Question tools and that writer are
-the only tools to use while completing onboarding; unrelated conversation and
-non-workspace tools are not globally disabled. Do not silently accept defaults
-or use a session preset to bypass setup. Once saved, resume the original request.
-A valid partial persistent profile counts; omitted axes inherit defaults. Empty,
-malformed, non-object, or invalid profiles do not count.
+A saved profile is optional. Without one, use the defaults (`mastery=medium`,
+`consequence=medium`, `intent=balanced`) and start on what was asked. Never pause
+work to collect a profile or ask setup questions the user did not request. The
+session hook supplies the wording and timing of a single reminder that setup exists.
+
+When the user does ask to save a profile, use the profile-writer command supplied
+by the session hook. A partial profile counts; omitted axes inherit the layer below.
+Empty, malformed, or invalid profiles are ignored.
 
 ## Interaction Model
 
@@ -48,7 +44,8 @@ The framework operates across three tiers. Each tier has narrower scope and high
 ```
 Tier 1 — Persistent Profile (baseline, cross-session)
   ~/.claude/three-axes-profile.json   global default
-  .three-axes.json                    project override (repo root, committable)
+  .three-axes.json                    project override (nearest one from the working
+                                      directory upward; private unless committed)
 
   ↓ overridden by
 
