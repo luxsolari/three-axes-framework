@@ -51,7 +51,7 @@ const frameworkBody = skillContent.replace(/^---[\s\S]*?---\n/, '').trim();
 const sections = [
   frameworkBody,
   `## Active Profile\n\n${formatProfile(activeProfile(cwd))}`,
-  writerContext(),
+  writerContext(cwd),
 ];
 // Resume and compact continue a session that may already have shown the
 // reminder, so only a fresh conversation asks for it.

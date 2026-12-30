@@ -1,20 +1,25 @@
 #!/usr/bin/env node
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { mkdirSync, statSync } from 'node:fs';
+import { dirname, isAbsolute } from 'node:path';
 import { globalProfilePath, projectProfileTarget, readProfile, writeProfile } from './lib/profile.mjs';
 import { isShared, keepPrivate, parseAxes } from './lib/setup.mjs';
 
 try {
   const args = process.argv.slice(2);
   const flags = args.filter((arg) => arg.startsWith('--'));
-  const scopes = flags.filter((flag) => flag === '--global' || flag === '--project');
-  if (scopes.length !== 1) throw new Error('Choose one scope: --global or --project.');
-  const unknown = flags.find((flag) => !['--global', '--project', '--shared'].includes(flag));
+  const isProject = (flag) => flag.startsWith('--project=');
+  const scopes = flags.filter((flag) => flag === '--global' || isProject(flag));
+  if (scopes.length !== 1) throw new Error('Choose one scope: --global or --project=<directory>.');
+  const unknown = flags.find((flag) => !isProject(flag) && !['--global', '--shared'].includes(flag));
   if (unknown) throw new Error(`Unknown option: ${unknown}`);
   const values = parseAxes(args.filter((arg) => !arg.startsWith('--')));
 
-  const project = scopes[0] === '--project';
-  const target = project ? projectProfileTarget() : globalProfilePath();
+  const project = isProject(scopes[0]);
+  const directory = scopes[0].slice('--project='.length);
+  if (project && !(isAbsolute(directory) && statSync(directory, { throwIfNoEntry: false })?.isDirectory())) {
+    throw new Error(`The project must be an existing absolute directory: ${directory}`);
+  }
+  const target = project ? projectProfileTarget(directory) : globalProfilePath();
   const shared = project && isShared(target);
   if (shared && !flags.includes('--shared')) {
     throw new Error(`${target} is tracked by git, so changing it changes the team's profile. `

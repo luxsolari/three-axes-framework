@@ -46,7 +46,9 @@ function fixture(t, { pluginRoot = ROOT, projectName = "project with 'quotes'" }
   const report = (at = cwd) => invoke('report-profile.mjs', { hook_event_name: 'UserPromptSubmit', cwd: at })
     .output.hookSpecificOutput.additionalContext;
   const configure = (args, at = cwd) => spawnSync(process.execPath,
-    [join(pluginRoot, 'hooks', 'configure-profile.mjs'), ...args], { cwd: at, env, encoding: 'utf8' });
+    [join(pluginRoot, 'hooks', 'configure-profile.mjs'), ...args.map((arg) => (arg === '--project' ? `--project=${at}` : arg))],
+    // Run elsewhere: the named directory decides the target, not the shell's.
+    { cwd: temp, env, encoding: 'utf8' });
   const git = (...args) => spawnSync('git', args, { cwd, env, encoding: 'utf8' });
   const write = (path, value) => writeFileSync(path, JSON.stringify(value));
   const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -205,6 +207,7 @@ test('the writer rejects invalid input without touching saved profiles', (t) => 
   for (const args of [
     ['--project', 'mastery=expert'], ['--project'], ['mastery=high'],
     ['--project', '--global', 'mastery=high'], ['--project', '--force', 'mastery=high'],
+    ['--project=relative', 'mastery=high'], [`--project=${join(f.temp, 'missing')}`, 'mastery=high'],
     ['--project', 'mastery=high', 'mastery=low'], ['--project', 'unknown=high'],
   ]) assert.equal(f.configure(args).status, 1, args.join(' '));
   assert.deepEqual(f.read(f.project), { intent: 'growth' });

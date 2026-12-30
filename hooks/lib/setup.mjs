@@ -12,21 +12,25 @@ const quote = (value) => windows
   ? `'${value.replace(/['\u2018\u2019\u201a\u201b]/gu, (char) => char + char)}'`
   : `'${value.replaceAll("'", "'\\''")}'`;
 
-export function setupCommand(scope, values) {
+// The project command names its directory instead of relying on the shell's:
+// Windows PowerShell 5.1 starts elsewhere when the path contains brackets.
+export function setupCommand(values, directory) {
   const axes = Object.entries(values).map(([axis, value]) => `${axis}=${value}`).join(' ');
-  return `${windows ? '& ' : ''}${quote(process.execPath)} ${quote(writer)} --${scope} ${axes}`;
+  const scope = directory === undefined ? '--global' : quote(`--project=${directory}`);
+  return `${windows ? '& ' : ''}${quote(process.execPath)} ${quote(writer)} ${scope} ${axes}`;
 }
 
-export function writerContext() {
+export function writerContext(cwd) {
   return `## Profile Writer
 
 Save persistent profiles with this command, not by editing the files directly.
 ${windows ? 'Run it with the native PowerShell tool, not cmd.exe or Bash.' : 'Run it with the Bash tool or another POSIX shell.'}
 Keep the quoted paths literal. Change only the axis values, or drop the axes that
-should stay as they are. The project scope applies to the shell's current directory.
+should stay as they are. The project command saves for the repository or folder it
+names; change that path only when the user means a different project.
 
-Global: ${setupCommand('global', DEFAULTS)}
-Project: ${setupCommand('project', DEFAULTS)}`;
+Global: ${setupCommand(DEFAULTS)}
+Project: ${setupCommand(DEFAULTS, cwd)}`;
 }
 
 export function reminderContext() {
