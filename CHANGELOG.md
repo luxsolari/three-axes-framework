@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-30
+
 ### Added
 - Say "keep defaults" to save the default profile globally and stop the setup reminder.
 - `/three-axes-set --project` and `--global` now save through the same validated writer as setup.

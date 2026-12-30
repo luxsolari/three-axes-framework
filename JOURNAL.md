@@ -1,5 +1,11 @@
 # Journal
 
+## 2026-12-30 — prepare the 1.8.0 release
+
+- User asked to merge PR 12, release 1.8.0 and carry it to every marketplace. A feature commit since three-axes-framework-v1.7.3 derives a minor bump, matching the requested version. Manifest, README badge and changelog section updated in the same PR.
+- Verified before merge: full Node suite locally, plus the PR's Linux, Windows and macOS checks.
+- Open at entry creation: merge, tag, release workflow, then the Claude, Codex and Hermes marketplace updates and the lockstep Supporter version. Files: .claude-plugin/plugin.json; README.md; CHANGELOG.md; JOURNAL.md.
+
 ## 2026-12-30 — make onboarding optional and project profiles private
 
 - User found the setup gate disruptive for quick tasks and approved a six-part redesign: run on defaults, one reminder after the first file-changing task, "keep defaults" to dismiss it, two-question setup, nearest-profile lookup, private project profiles. This reverses the 1.5.0 blocking decision and its 1.7.0 narrowing.
