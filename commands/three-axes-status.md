@@ -6,7 +6,7 @@ Display the current Three Axes Framework profile. Follow these steps:
 
 1. Read these files using the Read tool (treat missing files as empty `{}`):
    - Global profile: `~/.claude/three-axes-profile.json`
-   - Project profile: `.three-axes.json` (in the current working directory — check if we're in a git repo first with `git rev-parse --show-toplevel` via Bash, use that root if available)
+   - Project profile: the nearest valid `.three-axes.json`, looking in the current working directory and then each parent directory up to the filesystem root. Use only the first one found.
    - Session profile: `~/.claude/three-axes-session.json`
 
 2. Resolve the merged profile using this priority order (last wins per key):
@@ -26,4 +26,4 @@ Display the current Three Axes Framework profile. Follow these steps:
 
 5. If `~/.claude/three-axes-session.json` exists, add a note: "Session overrides are active. They will be cleared on next session start."
 
-6. If no profile files exist at all, add a note: "No profile configured. Run `/three-axes-setup` to set your baseline."
+6. If no profile files exist at all, add a note: "No saved profile; using the defaults. Run `/three-axes-setup` to tune them."

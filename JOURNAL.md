@@ -1,5 +1,16 @@
 # Journal
 
+## 2026-12-30 — make onboarding optional and project profiles private
+
+- User found the setup gate disruptive for quick tasks and approved a six-part redesign: run on defaults, one reminder after the first file-changing task, "keep defaults" to dismiss it, two-question setup, nearest-profile lookup, private project profiles. This reverses the 1.5.0 blocking decision and its 1.7.0 narrowing.
+- Evidence that prompted it: in a cloud session whose working directory was a plain folder holding several repositories, the gate blocked a read-only git log, then blocked again after the shell moved into a nested repository, because lookup stopped at the current git root. The profile it wrote was untracked, and a Stop hook then asked for it to be committed.
+- Implementation: removed the PreToolUse hook and hooks/lib/project-action.mjs; renamed require-profile.mjs to report-profile.mjs (exit 1 on failure, never the blocking exit 2). The writer takes --global/--project instead of an absolute path, merges partial axes, lists untracked project profiles in .git/info/exclude, and refuses to change a tracked one without --shared. The reminder is injected on startup and clear only, so resume and compact cannot repeat it.
+- Verified: full Node suite on Linux/Node 22, 64 pass, one Windows-only skip. Live Claude Code 2.1.358 headless runs with --plugin-dir in a throwaway repository, one run each: a read-only question produced no reminder; a file fix completed with no setup question and ended with the reminder line; "keep defaults" saved the global profile.
+- Limits: the reminder depends on the model following an instruction. Interactive pickers, Windows and macOS were not exercised locally; CI covers the scripts on all three systems.
+- Ruled out: blocking only writes, since quick edits are still interrupted and read-only shell commands cannot be classified reliably; a separate dismissal file, since a saved default profile already records the choice; a private-or-shared setup question, since sharing is the rarer case.
+- Open: no version bump or release here. Downstream sync scripts refuse changed hooks and bind to a published release, so the Codex and Hermes adapters need a manual port after the next release, and the Claude marketplace pin and Supporter version follow it.
+- Files: hooks/; commands/three-axes-{setup,set,status}.md; skills/three-axes-framework/SKILL.md; tests/onboarding.test.mjs; .github/workflows/ci.yml; README.md; CHANGELOG.md.
+
 ## 2026-10-27 — activate the approved Agensi purchase link
 
 - User requested delivery verification and purchase-link activation after approval. Authenticated Agensi reports live/approved at USD 9.99; public listing exposes the purchase action. Retrieved all 19 current files through the free creator-test flow and compared each complete text exactly against the immutable released 1.7.3 ZIP. All match, including manifest/provenance, licenses, runtime and skill. No customer purchase/payment flow claimed.

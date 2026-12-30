@@ -9,11 +9,12 @@
 import { readFileSync, unlinkSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  globalProfilePath,
-  projectProfilePath,
+  activeProfile,
+  formatProfile,
+  hasPersistentProfile,
   sessionProfilePath,
-  resolveProfile,
 } from './lib/profile.mjs';
+import { reminderContext, writerContext } from './lib/setup.mjs';
 
 const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT;
 if (!pluginRoot) process.exit(0);
@@ -46,16 +47,17 @@ try {
 }
 const frameworkBody = skillContent.replace(/^---[\s\S]*?---\n/, '').trim();
 
-// --- Resolve profile cascade ---
-const globalPath  = globalProfilePath();
-const projectPath = projectProfilePath(cwd);
-const { values, sources } = resolveProfile(globalPath, projectPath, sessionPath);
-
-// --- Build axis context block ---
-const axisLines = Object.entries(values)
-  .map(([axis, value]) => `  ${axis}: ${value} (${sources[axis]})`)
-  .join('\n');
-const axisContext = `## Active Profile\n\n${axisLines}`;
+// --- Build profile context ---
+const sections = [
+  frameworkBody,
+  `## Active Profile\n\n${formatProfile(activeProfile(cwd))}`,
+  writerContext(),
+];
+// Resume and compact continue a session that may already have shown the
+// reminder, so only a fresh conversation asks for it.
+if (['startup', 'clear'].includes(sessionEvent) && !hasPersistentProfile(cwd)) {
+  sections.push(reminderContext());
+}
 
 // --- Output ---
 const output = {
@@ -63,7 +65,7 @@ const output = {
   systemMessage: 'Three Axes Framework active.',
   hookSpecificOutput: {
     hookEventName: 'SessionStart',
-    additionalContext: `${frameworkBody}\n\n${axisContext}`,
+    additionalContext: sections.join('\n\n'),
   },
 };
 

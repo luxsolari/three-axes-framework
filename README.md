@@ -66,20 +66,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor workflow.
 claude plugin marketplace add luxsolari/lux-solari-plugins
 claude plugin install three-axes-framework@lux-solari-plugins
 
-# 2. Configure your profile (run once)
+# 2. Optional: tune the defaults
 /three-axes-setup
 
 # 3. Check what's active at any time
 /three-axes-status
 ```
 
-If you start project work before configuring a profile, the Three Axes Framework
-explicitly identifies itself as the blocker only when Claude attempts a local
-project action, then guides you through setup in chat: choose global or project
-scope and the three axis values. Ordinary conversation and tools outside the
-attached workspace continue normally. Workspace reads, writes, patches, and
-commands stay blocked until the profile is saved, then the original action can
-resume.
+Setup is optional. Without a saved profile the framework uses its defaults
+(`mastery=medium`, `consequence=medium`, `intent=balanced`) and never pauses your
+work. After the first task that changes files, Claude is asked to mention once per
+session that you can tune them. Say "keep defaults" to save them and stop the
+reminder.
 
 **Need a quick mode change?** Use presets for the current session:
 
@@ -97,19 +95,15 @@ Or tell Claude directly: *"Walk me through this"*, *"Let me try this"*, *"Just d
 
 Once installed, the framework is **truly always active** via a `SessionStart` hook that fires on every session startup, resume, clear, and compact event. The hook injects the full framework into Claude's context before any conversation begins — no slash command, no keyword trigger, no manual invocation needed.
 
-A `UserPromptSubmit` hook reports the active profile when one exists but does not
-infer project intent from the mere presence of a working directory. A
-`PreToolUse` hook starts guided setup only when an unconfigured session attempts
-a local workspace read, write, patch, or command. Path-aware tools operating
-outside the workspace and clearly external tools continue normally. The hooks
-must be enabled and trusted by the host; this is a workflow guardrail, not a
-security boundary over tool behavior or paths the host does not expose.
+A `UserPromptSubmit` hook reports the active profile with each prompt, so changes
+made during a session take effect. No hook blocks prompts or tools. The hooks must
+be enabled and trusted by the host.
 
 A companion skill also loads contextually whenever conversations involve coding, architecture, debugging, or design — providing a second activation path as a fallback.
 
 The skill identifier remains `three-axes-framework`. Installation display labels do not rename the skill or its command namespace.
 
-> **Context window cost:** The hook injects approximately **~3,550 tokens** per session (the framework rules, the Integrity Rules, and your active profile). This is a one-time cost paid at session start — it does not grow during the conversation. That is up from ~2,400 in 1.2.1; the Integrity Rules, precedence notes and recovery signals account for the difference. On a 200k-token context window it is roughly 1.7% overhead.
+> **Context window cost:** The hook injects approximately **~4,450 tokens** per session (the framework rules, the Integrity Rules, your active profile, and the profile-writer command). This is a one-time cost paid at session start — it does not grow during the conversation. That is up from ~2,400 in 1.2.1; the Integrity Rules, precedence notes and recovery signals account for most of the difference. On a 200k-token context window it is roughly 2.2% overhead.
 >
 > Both figures are estimated from the hook's actual output payload at ~4 characters per token — the same method used for the 1.2.1 number, so the two are comparable. Claude's real tokenizer will differ somewhat, and markdown tables and backticked identifiers tokenize denser than the average, so treat these as a floor rather than a precise count.
 
@@ -190,7 +184,7 @@ Tier 3 — Conversational Signals      natural language, no files written, task-
 ## Commands
 
 ### `/three-axes-setup`
-Interactive first-run setup. Asks about each axis and writes your profile to `~/.claude/three-axes-profile.json`. Run this once after installation, or let the first project action guide you through global/project setup. Unconfigured sessions can converse and use non-workspace tools; local project actions pause until a valid persistent profile is saved.
+Optional setup in two questions: a preset, and whether it applies globally or to this project. Type axis values instead of picking a preset if none fits, or adjust one axis later with `/three-axes-set`.
 
 ### `/three-axes-status`
 Shows the resolved profile for the current session, with source label for each axis (`global`, `project`, `session`, or `default`).
@@ -218,7 +212,7 @@ Sets individual axis values. Default scope is session.
 
 ```bash
 /three-axes-set mastery=high                    # session (ephemeral)
-/three-axes-set consequence=high --project      # writes .three-axes.json
+/three-axes-set consequence=high --project      # writes .three-axes.json (private to this clone)
 /three-axes-set intent=growth --global          # writes ~/.claude/three-axes-profile.json
 /three-axes-set mastery=low intent=growth       # multiple axes, session scope
 ```
@@ -275,7 +269,7 @@ Bare invocation (no arguments) — either name works, so it's discoverable wheth
 
 ```
 1. ~/.claude/three-axes-profile.json   global default (all projects)
-2. .three-axes.json                    project override (repo root, committable)
+2. .three-axes.json                    project override (nearest, private unless committed)
 3. ~/.claude/three-axes-session.json   session override (ephemeral, auto-cleared)
 ```
 
@@ -293,18 +287,27 @@ All three files share the same optional-key shape:
 }
 ```
 
-**Defaults** (for omitted axes in a configured profile): `mastery=medium`, `consequence=medium`, `intent=balanced`.
+**Defaults** (for axes no layer sets): `mastery=medium`, `consequence=medium`, `intent=balanced`.
 
-A valid persistent profile is a non-empty JSON object containing only the known
-axes and allowed values. Partial profiles are supported. Empty objects, invalid
-values, malformed JSON, and session-only overrides do not satisfy setup. Invalid
-layers are ignored during resolution. The gate rechecks files before local
-project actions, so deleting the last valid persistent profile pauses the next
-workspace-affecting action without disabling ordinary conversation.
+A valid saved profile is a non-empty JSON object containing only the known axes and
+allowed values. Partial profiles are supported. Invalid files are ignored.
 
 ### Project profiles
 
-`.three-axes.json` is committable by default — useful for sharing team defaults. Add it to `.gitignore` if you want per-developer settings only.
+The nearest valid `.three-axes.json` applies, searching from the working directory
+upward. A profile in a workspace folder therefore covers the repositories inside it,
+and a repository's own profile takes precedence over it. Only the nearest file is
+used; axes it omits come from the global profile, not from another project file.
+
+Setup saves the project profile at the git root and keeps it private by listing it in
+`.git/info/exclude`, which affects only your clone. To share it as the team default:
+
+```bash
+git add -f .three-axes.json
+```
+
+Once the file is tracked, setup asks before changing it. Existing committed profiles
+keep working as they are.
 
 ## Research basis
 
@@ -359,6 +362,6 @@ This redirects all SSH clone attempts to HTTPS. Useful for WSL, Docker, or CI en
 ## License
 MIT — free to use, fork, and adapt.
 
-Windows onboarding commands emitted by the profile gate require the native
+Windows profile-writer commands supplied by the session hook require the native
 PowerShell tool; Bash/POSIX commands are emitted on Linux and macOS. Preserve
 the literal executable/path quoting and replace only the chosen axis values.

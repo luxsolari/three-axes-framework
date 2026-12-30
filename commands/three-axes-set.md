@@ -25,12 +25,11 @@ Follow these steps:
    - Check each value is valid for that axis.
    - If ANY validation fails, list ALL errors and stop. Do not write any files.
 
-3. Determine target file path:
-   - `--global`: `~/.claude/three-axes-profile.json`
-   - `--project`: `.three-axes.json` at git repo root. Run `git rev-parse --show-toplevel` via Bash to find the root. If not a git repo, use the current working directory. The file will be created if it doesn't exist.
-   - (default): `~/.claude/three-axes-session.json`
+3. For `--global` or `--project`, run the matching command from the "Profile Writer" section of the session context, passing only the axes the user gave. It keeps the other saved axes. Relay what it prints about privacy.
+   - If it reports that the profile is tracked by git, nothing was saved. Tell the user this would change the team's profile, and rerun it with `--shared` added only if they confirm.
+   - If the session context has no "Profile Writer" section, the plugin's hooks are not running. Say so, then follow step 4 for `~/.claude/three-axes-profile.json` (global) or `.three-axes.json` at the git root (project).
 
-4. Read the existing target file (treat missing as `{}`). From the existing content, keep only the three known axis keys (`mastery`, `consequence`, `intent`) — discard any unknown keys. Merge the new values in. Write the result using the Write tool.
+4. For session scope, read `~/.claude/three-axes-session.json` (treat missing as `{}`). Keep only the three known axis keys (`mastery`, `consequence`, `intent`), merge the new values in, and write the result using the Write tool.
 
 5. Confirm: "Set <axis>=<value> [, <axis>=<value>...] in <scope> profile." where scope is `session`, `project`, or `global`.
    Add: "Use `/three-axes-status` to see the full resolved profile."

@@ -1,67 +1,53 @@
 ---
-description: Interactive setup for the Three Axes Framework profile. Asks about each axis one at a time and writes the result to ~/.claude/three-axes-profile.json.
+description: Interactive setup for the Three Axes Framework profile. Asks for a preset and a scope, then saves the result globally or for this project.
 ---
 
 Guide me through setting up my Three Axes Framework profile.
 
-If the hook reports that the first-run setup gate is active, follow its guided
-setup instructions first: ask for global or project scope and the three values,
-then run its exact profile-writer command. Workspace-affecting tools remain
-blocked until setup is saved; conversation and non-workspace tools remain
-available. Use the six-principle confirmation below after saving. Otherwise,
-follow these steps to reconfigure the global profile:
+1. Say in one sentence: "Two quick questions set how I assist by default — this describes my behavior, not your ability at every task."
 
-1. Say in one sentence: "I'll ask three quick questions to set the fallback behavior I should use when no project profile overrides it — this describes how I assist, not your ability at every task."
-
-2. Use the `AskUserQuestion` tool with exactly these three questions in a single call:
+2. Use the `AskUserQuestion` tool, or the host's native question picker, with both questions in a single call. Skip a question the user has already answered.
 
    Question 1:
-   - question: "When no project profile exists, how much prior understanding should I assume?"
-   - header: "Mastery"
+   - question: "How should I work with you by default?"
+   - header: "Preset"
    - multiSelect: false
    - options:
-     - label: "Low", description: "Assume I am learning this area; teach and leave room for me to try"
-     - label: "Medium (Recommended)", description: "Assume working familiarity; explain non-obvious decisions"
-     - label: "High", description: "Assume I can critically review the work; keep explanations concise"
+     - label: "Balanced", description: "Explain non-obvious decisions; weigh understanding and delivery equally"
+     - label: "Learning", description: "Teach, and leave room for you to try; mistakes are cheap"
+     - label: "Production", description: "Concise and delivery-focused, with full rigor for high-stakes work"
+     - label: "Output", description: "Concise and delivery-focused, for maintained but lower-stakes work"
 
    Question 2:
-   - question: "When no project profile exists, what risk level should I assume?"
-   - header: "Consequence"
+   - question: "Where should this apply?"
+   - header: "Scope"
    - multiSelect: false
    - options:
-     - label: "Low", description: "A mistake is cheap to discard or undo"
-     - label: "Medium (Recommended)", description: "The work is maintained, shared, or portfolio-grade"
-     - label: "High", description: "Failure could affect production, money, user data, or professional delivery"
+     - label: "Global", description: "Every project that has no profile of its own"
+     - label: "Project", description: "Only this project; stays private to this clone unless you commit it"
 
-   Question 3:
-   - question: "By default, what should assistance optimize for?"
-   - header: "Intent"
-   - multiSelect: false
-   - options:
-     - label: "Growth", description: "Learning new languages, exploring architectures — AI teaches, doesn't solve"
-     - label: "Balanced (Recommended)", description: "Real projects where quality results and learning both matter"
-     - label: "Output", description: "Shipping features, meeting deadlines — AI can do more heavy lifting"
+   If no picker is available, ask both in one short chat message.
 
-3. Map the selected labels to profile values:
-   - Mastery: "Low" → `low`, "Medium (Recommended)" → `medium`, "High" → `high`
-   - Consequence: "Low" → `low`, "Medium (Recommended)" → `medium`, "High" → `high`
-   - Intent: "Growth" → `growth`, "Balanced (Recommended)" → `balanced`, "Output" → `output`
-   - If the user selected "Other" and typed a custom value, validate it against the allowed values above. If invalid, ask them to clarify.
+3. Map the preset to profile values:
 
-4. Write the answers to `~/.claude/three-axes-profile.json` using the Write tool:
-   ```json
-   {
-     "mastery": "<mapped value>",
-     "consequence": "<mapped value>",
-     "intent": "<mapped value>"
-   }
-   ```
-   Always write the file even if all values are defaults — this marks first-run as complete.
+   | Preset     | mastery | consequence | intent  |
+   |------------|---------|-------------|---------|
+   | learning   | low     | low         | growth  |
+   | output     | high    | medium      | output  |
+   | production | high    | high        | output  |
+   | explore    | low     | medium      | growth  |
+   | balanced   | medium  | medium      | balanced|
+
+   If the user typed their own answer instead, accept any preset in the table or explicit axis values (`mastery` and `consequence`: low, medium, high; `intent`: growth, balanced, output). If it is neither, ask them to clarify.
+
+4. Save it by running the matching Global or Project command from the "Profile Writer" section of the session context, changing only the axis values. Relay what it prints about privacy.
+   - If it reports that the profile is tracked by git, nothing was saved. Tell the user this would change the team's profile, and rerun it with `--shared` added only if they confirm.
+   - If the session context has no "Profile Writer" section, the plugin's hooks are not running. Say so, and write the JSON with the Write tool instead: `~/.claude/three-axes-profile.json` for global, `.three-axes.json` at the git root for project.
 
 5. Output the following confirmation. Replace each `<…>` placeholder with a concrete one-sentence description of how that principle applies given the user's specific mastery/consequence/intent values. Do not skip, reorder, or merge any principle — all six must appear.
 
    ---
-   Profile saved to `~/.claude/three-axes-profile.json`.
+   Profile saved to `<path>`.
 
    **How this shapes our work together:**
 

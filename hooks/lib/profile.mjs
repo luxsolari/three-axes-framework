@@ -1,7 +1,7 @@
 // hooks/lib/profile.mjs
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { execSync } from 'node:child_process';
 
 export const VALID_AXES = {
@@ -9,6 +9,8 @@ export const VALID_AXES = {
   consequence: ['low', 'medium', 'high'],
   intent:      ['growth', 'balanced', 'output'],
 };
+
+export const PROJECT_PROFILE_NAME = '.three-axes.json';
 
 export const DEFAULTS = { mastery: 'medium', consequence: 'medium', intent: 'balanced' };
 
@@ -20,16 +22,32 @@ export function sessionProfilePath() {
   return resolve(homedir(), '.claude', 'three-axes-session.json');
 }
 
-export function projectProfilePath(cwd = process.cwd()) {
+// Where a project profile is saved: the git root, or cwd outside a repository.
+export function projectProfileTarget(cwd = process.cwd()) {
   try {
     const root = execSync('git rev-parse --show-toplevel', {
       encoding: 'utf8',
       cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
-    return resolve(root, '.three-axes.json');
+    return resolve(root, PROJECT_PROFILE_NAME);
   } catch {
-    return resolve(cwd, '.three-axes.json');
+    return resolve(cwd, PROJECT_PROFILE_NAME);
+  }
+}
+
+// Which project profile applies: the nearest valid one from cwd upward. The
+// search crosses repository boundaries, so a workspace folder's profile covers
+// the repositories inside it.
+export function projectProfilePath(cwd = process.cwd()) {
+  let directory;
+  try { directory = realpathSync(cwd); } catch { directory = resolve(cwd); }
+  for (;;) {
+    const candidate = resolve(directory, PROJECT_PROFILE_NAME);
+    if (isConfiguredProfile(candidate)) return candidate;
+    const parent = dirname(directory);
+    if (parent === directory) return projectProfileTarget(cwd);
+    directory = parent;
   }
 }
 
@@ -95,17 +113,16 @@ export function isConfiguredProfile(filePath) {
   }
 }
 
-export function persistentProfilePaths(cwd = process.cwd()) {
-  return { global: globalProfilePath(), project: projectProfilePath(cwd) };
-}
-
 export function hasPersistentProfile(cwd = process.cwd()) {
-  const paths = persistentProfilePaths(cwd);
-  return isConfiguredProfile(paths.global) || isConfiguredProfile(paths.project);
+  return isConfiguredProfile(globalProfilePath()) || isConfiguredProfile(projectProfilePath(cwd));
 }
 
 export function activeProfile(cwd = process.cwd()) {
-  const paths = persistentProfilePaths(cwd);
-  const global = paths.global;
-  return resolveProfile(global, paths.project, sessionProfilePath());
+  return resolveProfile(globalProfilePath(), projectProfilePath(cwd), sessionProfilePath());
+}
+
+export function formatProfile({ values, sources }) {
+  return Object.entries(values)
+    .map(([axis, value]) => `  ${axis}: ${value} (${sources[axis]})`)
+    .join('\n');
 }

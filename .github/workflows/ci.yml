@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: "20"
       - name: Execute native onboarding regressions
-        run: node --test tests/setup-gate.test.mjs
+        run: node --test tests/onboarding.test.mjs
   profile-tests:
     runs-on: ubuntu-latest
     steps:

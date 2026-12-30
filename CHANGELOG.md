@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Say "keep defaults" to save the default profile globally and stop the setup reminder.
+- `/three-axes-set --project` and `--global` now save through the same validated writer as setup.
+
 ### Changed
+- Setup is optional and no longer blocks work. Without a saved profile the framework runs on its labelled defaults and asks Claude to mention setup once per session, after the first task that changes files. This replaces the setup gate introduced in 1.5.0; the `PreToolUse` hook is gone.
+- `/three-axes-setup` asks two questions in one step, preset and scope, instead of one per axis.
+- The nearest valid `.three-axes.json` from the working directory upward now applies, so a workspace folder's profile covers the repositories inside it. Previously only the current git root was checked.
+- New project profiles are private by default: saving one lists it in `.git/info/exclude`. Share it with `git add -f .three-axes.json`. Profiles already committed keep working, and changing one now needs confirmation.
 - Activate the Supporter Edition purchase link after Agensi approval and verification of all delivered 1.7.3 files.
 - Add an accompanying technical illustration of a revision-linked review to the demo site's edition comparison.
 - Add a free/Supporter comparison to the demo site, keeping the complete MIT framework free and distinguishing native installation from Agensi text delivery. Show pending review honestly and retain optional coffee support.
+
+### Fixed
+- A failing profile hook no longer blocks prompts or tool calls.
+- The README's context-cost estimate matches the current payload.
 
 ## [1.7.3] - 2026-10-26
 

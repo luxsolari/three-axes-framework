@@ -13,7 +13,7 @@ Show the current Three Axes Framework state and available commands. Do the follo
 
    | Command | Description |
    |---|---|
-   | `/three-axes-setup` | Interactive first-run setup — configure your axis baseline |
+   | `/three-axes-setup` | Optional setup — pick a preset and where it applies |
    | `/three-axes-status` | Show the active profile and where each value comes from |
    | `/three-axes-mode <preset>` | Apply a named preset for the session (`learning`, `output`, `production`, `explore`, `balanced`) |
    | `/three-axes-set <axis>=<value>` | Set individual axes — add `--project` or `--global` to persist beyond the session |
